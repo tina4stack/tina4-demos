@@ -1,0 +1,11 @@
+{
+  "name": "Error Overlay",
+  "description": "A route that fails on purpose, to show the debug error page",
+  "try_url": "/api/gallery/crash",
+  "checks": [
+    {"method": "GET", "path": "/api/gallery/crash", "status": 500, "contains": ["gallery"], "why": "the overlay shows the failing file"}
+  ],
+  "debug_off": [
+    {"method": "GET", "path": "/api/gallery/crash", "status": 500, "not_contains": ["gallery"], "why": "no source or stack trace outside debug"}
+  ]
+}

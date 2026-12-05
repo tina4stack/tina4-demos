@@ -1,0 +1,20 @@
+# Each demo installs its own dependencies and keeps its own local state.
+.env
+.env.local
+.venv/
+__pycache__/
+*.pyc
+vendor/
+.bundle/
+node_modules/
+dist/
+data/
+logs/
+cache/
+secrets/
+uv.lock
+composer.lock
+Gemfile.lock
+package-lock.json
+/logs/
+.tina4/

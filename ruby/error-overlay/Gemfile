@@ -1,0 +1,6 @@
+source "https://rubygems.org"
+
+gem "tina4ruby", ">= 3.13.170", "< 4"
+
+# SQLite driver for the demo's database (tina4ruby loads it lazily).
+gem "sqlite3"

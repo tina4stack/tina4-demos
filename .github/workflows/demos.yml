@@ -1,0 +1,146 @@
+# Copyright (c) 2026 Code Infinity
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+name: Demos
+
+# The consistency check. For each framework folder it installs that framework
+# from its registry (PyPI, Packagist, RubyGems, npm), boots every demo the way
+# `tina4 serve` does, and runs the demo's smoke checks from checks/<demo>.json:
+# the same requests and the same answers in all four frameworks, including the
+# Auth demo's key rule (its token opens no app route) and the debug-only routes
+# answering 404 with debug off. A parity job checks that the four folders offer
+# the same demos, with any gap declared in README.md.
+#
+# After a Tina4 release, run this workflow with that version (Actions > Demos >
+# Run workflow). It must be green before the release is announced.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # every Monday, against the latest release on each registry
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tina4 version to install, e.g. 3.13.171 (empty: the latest on each registry)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demos-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  TINA4_VERSION: ${{ github.event.inputs.version || '' }}
+  TINA4_NO_BROWSER: "true"
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Every framework offers the same demos, or README.md declares the gap
+        run: python3 scripts/smoke.py parity
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install tina4-python from PyPI
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          spec="tina4-python${TINA4_VERSION:+==$TINA4_VERSION}"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "$spec"
+          installed=$("$RUNNER_TEMP/venv/bin/python" -c "import importlib.metadata as m; print(m.version('tina4-python'))")
+          echo "tina4-python $installed" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "DEMO_PYTHON=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+      - name: Boot and check every demo
+        run: |
+          status=0
+          for demo in python/*/; do
+            demo=$(basename "$demo")
+            python3 scripts/smoke.py run python "$demo" || status=1
+          done
+          exit $status
+
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: "8.2"
+          extensions: sqlite3, pdo_sqlite, sockets
+          tools: composer
+      - name: Boot and check every demo
+        run: |
+          status=0
+          for demo in php/*/; do
+            demo=$(basename "$demo")
+            if [ -n "$TINA4_VERSION" ]; then
+              (cd "php/$demo" && composer require --no-interaction --no-progress --quiet "tina4stack/tina4php:$TINA4_VERSION")
+            else
+              (cd "php/$demo" && composer install --no-interaction --no-progress --quiet)
+            fi
+            installed=$(cd "php/$demo" && composer show tina4stack/tina4php --format=json | python3 -c "import json,sys; print(json.load(sys.stdin)['versions'][0])")
+            echo "php/$demo: tina4stack/tina4php $installed" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 scripts/smoke.py run php "$demo" || status=1
+          done
+          exit $status
+
+  ruby:
+    runs-on: ubuntu-latest
+    env:
+      BUNDLE_PATH: ${{ github.workspace }}/../ruby-gems
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ruby/setup-ruby@651ff0d62c5c79bed6d53ec518387aae20e72c1a # v1
+        with:
+          ruby-version: "3.2"
+      - name: Boot and check every demo
+        run: |
+          status=0
+          for demo in ruby/*/; do
+            demo=$(basename "$demo")
+            if [ -n "$TINA4_VERSION" ]; then
+              sed -i -E "s/^gem \"tina4ruby\".*/gem \"tina4ruby\", \"= $TINA4_VERSION\"/" "ruby/$demo/Gemfile"
+            fi
+            (cd "ruby/$demo" && bundle install --quiet)
+            installed=$(cd "ruby/$demo" && bundle exec ruby -e 'print Gem.loaded_specs["tina4ruby"].version')
+            echo "ruby/$demo: tina4ruby $installed" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 scripts/smoke.py run ruby "$demo" || status=1
+          done
+          exit $status
+
+  nodejs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Boot and check every demo
+        run: |
+          status=0
+          for demo in nodejs/*/; do
+            demo=$(basename "$demo")
+            (cd "nodejs/$demo" && npm install --no-audit --no-fund --silent)
+            if [ -n "$TINA4_VERSION" ]; then
+              (cd "nodejs/$demo" && npm install --no-audit --no-fund --silent "tina4-nodejs@$TINA4_VERSION")
+            fi
+            installed=$(cd "nodejs/$demo" && node -p 'require("./node_modules/tina4-nodejs/package.json").version')
+            echo "nodejs/$demo: tina4-nodejs $installed" | tee -a "$GITHUB_STEP_SUMMARY"
+            (cd "nodejs/$demo" && npx tsc --noEmit -p .) || status=1
+            python3 scripts/smoke.py run nodejs "$demo" || status=1
+          done
+          exit $status

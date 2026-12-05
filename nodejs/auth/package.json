@@ -1,0 +1,20 @@
+{
+  "name": "tina4-demo-auth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tina4 Node.js demo: auth",
+  "license": "MPL-2.0",
+  "main": "app.ts",
+  "scripts": {
+    "start": "tsx app.ts"
+  },
+  "dependencies": {
+    "tina4-nodejs": "^3.13.170"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^22.0.0"
+  }
+}
