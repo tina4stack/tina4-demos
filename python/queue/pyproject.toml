@@ -1,0 +1,11 @@
+[project]
+name = "tina4-demo-queue"
+version = "1.0.0"
+description = "Tina4 Python demo: queue"
+requires-python = ">=3.12"
+dependencies = [
+    "tina4-python>=3.13.170",
+]
+
+[tool.uv]
+package = false

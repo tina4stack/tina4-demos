@@ -1,0 +1,11 @@
+{
+  "name": "Database",
+  "description": "Raw SQL with the Database class on a local SQLite file",
+  "try_url": "/api/gallery/db/tables",
+  "checks": [
+    {"method": "GET", "path": "/api/gallery/db/tables", "status": 200, "contains": ["gallery_notes"]},
+    {"method": "POST", "path": "/api/gallery/db/notes", "json": {"title": "smoke-note", "body": "from CI"}, "status": 401, "why": "a write needs a token"},
+    {"method": "POST", "path": "/api/gallery/db/notes", "json": {"title": "smoke-note", "body": "from CI"}, "bearer": "{app_token}", "status": 201, "json_equals": {"created": true}},
+    {"method": "GET", "path": "/api/gallery/db/notes", "status": 200, "contains": ["smoke-note"]}
+  ]
+}

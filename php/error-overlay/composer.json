@@ -1,0 +1,9 @@
+{
+    "name": "tina4stack/tina4-demo-error-overlay",
+    "description": "Tina4 PHP demo: error-overlay",
+    "type": "project",
+    "license": "MPL-2.0",
+    "require": {
+        "tina4stack/tina4php": "^3.13.170"
+    }
+}

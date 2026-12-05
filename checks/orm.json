@@ -1,0 +1,10 @@
+{
+  "name": "ORM",
+  "description": "Product endpoints: a public list and a create that needs a token",
+  "try_url": "/api/gallery/products",
+  "checks": [
+    {"method": "GET", "path": "/api/gallery/products", "status": 200, "contains": ["Widget", "Gadget"]},
+    {"method": "POST", "path": "/api/gallery/products", "json": {"name": "Sprocket", "price": 4.5}, "status": 401, "why": "a write needs a token"},
+    {"method": "POST", "path": "/api/gallery/products", "json": {"name": "Sprocket", "price": 4.5}, "bearer": "{app_token}", "status": 201, "contains": ["Sprocket"]}
+  ]
+}

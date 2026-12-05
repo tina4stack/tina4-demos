@@ -1,0 +1,27 @@
+{
+  "name": "Queue",
+  "description": "A background job queue with a page to produce, consume, fail and retry messages",
+  "try_url": "/gallery/queue",
+  "checks": [
+    {"method": "GET", "path": "/gallery/queue", "status": 200, "contains": ["Queue"]},
+    {"method": "GET", "path": "/api/gallery/queue/status", "status": 200, "json_equals": {"topic": "gallery-tasks", "counts.pending": 0}},
+    {"method": "POST", "path": "/api/gallery/queue/produce", "json": {"task": "smoke-task-1"}, "status": 201, "json_equals": {"queued": true}, "json_not_null": ["job_id"], "why": "the page posts without a token"},
+    {"method": "GET", "path": "/api/gallery/queue/status", "status": 200, "contains": ["smoke-task-1"], "json_equals": {"counts.pending": 1}},
+    {"method": "POST", "path": "/api/gallery/queue/consume", "json": {}, "status": 200, "json_equals": {"consumed": true}, "json_not_null": ["job_id"]},
+    {"method": "GET", "path": "/api/gallery/queue/status", "status": 200, "json_equals": {"counts.pending": 0, "counts.completed": 1}},
+    {"method": "POST", "path": "/api/gallery/queue/consume", "json": {}, "status": 200, "json_equals": {"consumed": false}, "why": "nothing left to consume"},
+    {"method": "POST", "path": "/api/gallery/queue/produce", "json": {"task": "smoke-task-2"}, "status": 201},
+    {"method": "POST", "path": "/api/gallery/queue/fail", "json": {}, "status": 200, "json_equals": {"failed": true}, "json_not_null": ["job_id"]},
+    {"method": "GET", "path": "/api/gallery/queue/status", "status": 200, "json_equals": {"counts.pending": 0, "counts.failed": 1}},
+    {"method": "POST", "path": "/api/gallery/queue/retry", "json": {}, "status": 200, "json_equals": {"retried": 1}},
+    {"method": "GET", "path": "/api/gallery/queue/status", "status": 200, "json_equals": {"counts.pending": 1, "counts.failed": 0}}
+  ],
+  "debug_off": [
+    {"method": "GET", "path": "/gallery/queue", "status": 404},
+    {"method": "GET", "path": "/api/gallery/queue/status", "status": 404},
+    {"method": "POST", "path": "/api/gallery/queue/produce", "json": {"task": "x"}, "status": 404, "why": "the open routes close outside debug"},
+    {"method": "POST", "path": "/api/gallery/queue/consume", "json": {}, "status": 404},
+    {"method": "POST", "path": "/api/gallery/queue/fail", "json": {}, "status": 404},
+    {"method": "POST", "path": "/api/gallery/queue/retry", "json": {}, "status": 404}
+  ]
+}

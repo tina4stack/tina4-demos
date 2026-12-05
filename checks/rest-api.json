@@ -1,0 +1,12 @@
+{
+  "name": "REST API",
+  "description": "A JSON API: public GET endpoints and a POST that needs a token",
+  "try_url": "/api/gallery/hello",
+  "checks": [
+    {"method": "GET", "path": "/api/gallery/hello", "status": 200, "json_equals": {"message": "Hello from Tina4!"}},
+    {"method": "GET", "path": "/api/gallery/hello/Ada", "status": 200, "json_equals": {"message": "Hello Ada!"}},
+    {"method": "POST", "path": "/api/gallery/hello", "json": {"name": "Ada"}, "status": 401, "why": "a write needs a token"},
+    {"method": "POST", "path": "/api/gallery/hello", "json": {"name": "Ada"}, "bearer": "{demo_key_token}", "status": 401, "why": "the auth demo's key opens nothing here"},
+    {"method": "POST", "path": "/api/gallery/hello", "json": {"name": "Ada"}, "bearer": "{app_token}", "status": 201, "json_equals": {"method": "POST"}}
+  ]
+}

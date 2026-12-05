@@ -1,0 +1,8 @@
+{
+  "name": "Templates",
+  "description": "A Twig (Frond) template rendered with data from a route",
+  "try_url": "/gallery/page",
+  "checks": [
+    {"method": "GET", "path": "/gallery/page", "status": 200, "contains": ["Gallery Demo Page", "Twig Engine", "Auto-Reload"]}
+  ]
+}
