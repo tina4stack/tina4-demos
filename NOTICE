@@ -1,0 +1,12 @@
+Tina4 Demos
+Copyright (c) 2026 Code Infinity
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+The demos run on the Tina4 frameworks (tina4-python, tina4-php, tina4-ruby,
+tina4-nodejs), which are installed from their package registries and keep
+their own licences and notices. Source code for each framework release is
+available from its tina4stack repository at https://github.com/tina4stack.
+Third-party components retain their own licences and notices.
